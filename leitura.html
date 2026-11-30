@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leitura de Código - Vale</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Roboto:wght@500;700&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <link rel="icon" type="image/jpeg" href="logo-title.png">
+</head>
+
+<body>
+
+    <header>
+        <div class="header-container">
+            <div class="logo-area">
+                <h1>VALE</h1>
+            </div>
+
+            <input type="checkbox" id="menu-toggle" aria-label="Abrir menu de navegação">
+            <label for="menu-toggle" class="menu-icon">
+                <span></span>
+                <span></span>
+                <span></span>
+            </label>
+
+            <nav aria-label="Navegação Principal">
+                <ul>
+                    <li><a href="index.html">Início</a></li>
+                    <li><a href="pesquisar.html">Pesquisar</a></li>
+                    <li><a href="cadastrar.html">Cadastrar</a></li>
+                    <li><a href="leitura.html" class="active" aria-current="page">Leitura de Código</a></li>
+                    <li><a href="historico.html">Histórico</a></li>
+                    <li><a href="sobre.html">Sobre</a></li>
+                    <li><a href="ajuda.html">Ajuda</a></li>
+                </ul>
+            </nav>
+        </div>
+    </header>
+
+    <main>
+        <section class="hero-section"
+            style="text-align: center; display: flex; flex-direction: column; align-items: center;">
+            <div class="hero-text" style="align-items: center;">
+                <div class="page-title">
+                    <h2>Leitor de Código de Patrimônio / QR Code</h2>
+                </div>
+                <p>Aponte a câmera do dispositivo para a etiqueta do ativo ou insumo para identificação imediata.</p>
+            </div>
+            <div
+                style="background: var(--bg-light); border: 3px dashed var(--color-primary); padding: 3rem 1.5rem; border-radius: 12px; margin-top: 1.5rem; width: 100%; max-width: 500px;">
+                <p style="font-weight: 600; color: var(--color-primary); margin-bottom: 1rem;">[ Câmera / Leitor Óptico
+                    Ativo ]</p>
+                <p style="font-size: 0.9rem; color: #666;">Aguardando leitura de etiqueta corporativa da Vale...</p>
+            </div>
+        </section>
+    </main>
+
+    <footer>
+        <p>Vale - 2026</p>
+    </footer>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
