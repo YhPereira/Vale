@@ -7,7 +7,8 @@ Sistema de localização e controle de ativos para consulta de itens, cadastro d
 - React 19
 - Vite
 - CSS responsivo
-- `localStorage` e `sessionStorage` para dados locais e sessão de demonstração
+- Supabase para banco de dados, autenticação e perfis
+- `localStorage` e `sessionStorage` como respaldo local e persistência de sessão
 
 As imagens utilizadas pela interface ficam na pasta `public/`.
 
@@ -43,4 +44,13 @@ npm run preview
 | `almoxarife` | `vale2026` | Almoxarife |
 | `funcionario` | `vale2026` | Funcionário |
 
-O perfil de funcionário consulta ativos e registra retiradas, mas não pode cadastrar itens. Os dados do inventário e das movimentações são salvos no navegador.
+O perfil de funcionário consulta ativos e registra retiradas, mas não pode cadastrar itens. Quando o Supabase está configurado, os dados são persistidos no banco remoto; sem a configuração, o sistema continua disponível com dados locais no navegador.
+
+## Conectar ao Supabase
+
+1. Copie `.env.example` para `.env.local`.
+2. Informe a URL e a chave publicável do projeto em `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY`.
+3. Execute a migration `supabase/migrations/20261201163000_create_localize_schema.sql` no SQL Editor do projeto.
+4. Reinicie o servidor Vite.
+
+O cliente usa apenas a chave publicável do Supabase. Nunca coloque chaves `service_role` ou outros segredos em arquivos `VITE_*`.

@@ -1,4 +1,6 @@
 import { cloneElement, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { supabase, supabaseConfigured } from './lib/supabase';
+import { insertAsset, insertMovement, loadInventory, updateAsset } from './lib/inventoryRepository';
 
 const initialItems = [
   { code: 'PAT-2201', name: 'Bomba Hidráulica #2201', cat: 'Hidráulica', sector: 'Galpão A', prateleira: 'Prateleira 4B', loc: 'Galpão A - Prateleira 4B', status: 'Disponível', employee: '', employeeName: '' },
@@ -76,6 +78,51 @@ function App() {
   const [movements, setMovements] = useState(() => readStored('vale_moves', initialMovements));
   const [route, setRoute] = useState(() => window.location.hash.slice(2) || 'dashboard');
   const [accessDenied, setAccessDenied] = useState(false);
+  const [connectionError, setConnectionError] = useState('');
+
+  useEffect(() => {
+    if (!supabaseConfigured) return;
+
+    let active = true;
+    loadInventory()
+      .then(({ assets, movements: remoteMovements }) => {
+        if (!active) return;
+        setItems(assets);
+        setMovements(remoteMovements);
+      })
+      .catch(error => {
+        console.error('Não foi possível carregar os dados do Supabase.', error);
+        if (active) setConnectionError('Não foi possível conectar ao Supabase. Os dados locais continuarão disponíveis.');
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabaseConfigured) return undefined;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!data.session) return;
+      supabase
+        .from('profiles')
+        .select('username, name, matricula, role, role_label')
+        .eq('id', data.session.user.id)
+        .single()
+        .then(({ data: profile, error }) => {
+          if (error || !profile) return;
+          setUser({
+            username: profile.username,
+            name: profile.name,
+            matricula: profile.matricula,
+            role: profile.role,
+            roleLabel: profile.role_label,
+            loggedAt: data.session.user.last_sign_in_at
+          });
+        });
+    });
+  }, []);
 
   useEffect(() => {
     const onHashChange = () => setRoute(window.location.hash.slice(2) || 'dashboard');
@@ -93,7 +140,7 @@ function App() {
   }
 
   function addMovement(item, type, employee, obs = '') {
-    setMovements(current => [{
+    const movement = {
       date: formatDate(),
       code: item.code,
       item: item.name,
@@ -101,7 +148,14 @@ function App() {
       location: item.loc,
       employee,
       obs
-    }, ...current]);
+    };
+    setMovements(current => [movement, ...current]);
+    if (supabaseConfigured) {
+      insertMovement(movement).catch(error => {
+        console.error('Não foi possível salvar a movimentação no Supabase.', error);
+        setConnectionError('A movimentação foi aplicada localmente, mas não pôde ser enviada ao Supabase.');
+      });
+    }
   }
 
   function updateItem(code, status, employeeName = '', employee = '') {
@@ -110,12 +164,19 @@ function App() {
     setItems(current => current.map(entry => entry.code === code
       ? { ...entry, status, employeeName, employee }
       : entry));
+    if (supabaseConfigured) {
+      updateAsset(code, status, employeeName, employee).catch(error => {
+        console.error('Não foi possível atualizar o ativo no Supabase.', error);
+        setConnectionError('A alteração foi aplicada localmente, mas não pôde ser enviada ao Supabase.');
+      });
+    }
     return item;
   }
 
   function signOut() {
     localStorage.removeItem('valeLocalizaUser');
     sessionStorage.removeItem('valeLocalizaUser');
+    if (supabaseConfigured) supabase.auth.signOut();
     setUser(null);
     navigate('login');
   }
@@ -161,12 +222,19 @@ function App() {
         </div>
       </header>
       <main>
+        {connectionError && <div className="feedback error" role="alert">{connectionError}</div>}
         {accessDenied && <div className="feedback error" role="alert">Acesso restrito: apenas perfis de Almoxarife ou Gerente podem cadastrar novos ativos no inventário.</div>}
         <h1 className="sr-only">{pageTitle}</h1>
         {activePage === 'dashboard' && <InventoryPage items={items} onSearch={navigate} dashboard onOpenSearch={() => navigate('search')} />}
         {activePage === 'search' && <InventoryPage items={items} onSearch={navigate} />}
         {activePage === 'register' && <RegisterPage items={items} user={user} onRegister={(item) => {
           setItems(current => [item, ...current]);
+          if (supabaseConfigured) {
+            insertAsset(item).catch(error => {
+              console.error('Não foi possível cadastrar o ativo no Supabase.', error);
+              setConnectionError('O ativo foi aplicado localmente, mas não pôde ser enviado ao Supabase.');
+            });
+          }
           addMovement(item, 'Cadastro Inicial', `${user.name} (${user.roleLabel})`, 'Novo item adicionado ao sistema');
         }} />}
         {activePage === 'scanner' && <ScannerPage
@@ -198,14 +266,42 @@ function Login({ onLogin }) {
   const [showPassword, setShowPassword] = useState(false);
   const [feedback, setFeedback] = useState(null);
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     const key = username.trim().toLowerCase();
-    const account = accounts[key];
     if (!key || !password) {
       setFeedback({ type: 'error', text: 'Por favor, preencha o nome de usuário e a senha.' });
       return;
     }
+
+    if (supabaseConfigured) {
+      const email = key.includes('@') ? key : `${key}@localize.app`;
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      if (!error && data.user) {
+        const { data: profile, error: profileError } = await supabase
+          .from('profiles')
+          .select('username, name, matricula, role, role_label')
+          .eq('id', data.user.id)
+          .single();
+
+        if (!profileError && profile) {
+          const session = {
+            username: profile.username,
+            name: profile.name,
+            matricula: profile.matricula,
+            role: profile.role,
+            roleLabel: profile.role_label,
+            loggedAt: data.user.last_sign_in_at
+          };
+          const storage = remember ? localStorage : sessionStorage;
+          storage.setItem('valeLocalizaUser', JSON.stringify(session));
+          onLogin(session);
+          return;
+        }
+      }
+    }
+
+    const account = accounts[key];
     if (!account || account.pass !== password) {
       setFeedback({ type: 'error', text: 'Nome de usuário ou senha inválidos. Verifique os dados e tente novamente.' });
       setPassword('');
