@@ -144,7 +144,7 @@ function App() {
     <div className="app-shell">
       <header>
         <div className="header-container">
-          <a className="logo-area" href="#/dashboard" aria-label="Vale Localiza - Início"><h1>VALE</h1></a>
+          <a className="logo-area" href="#/dashboard" aria-label="Localize - Início"><h1>Localize</h1></a>
           <input type="checkbox" id="menu-toggle" aria-label="Abrir menu de navegação" />
           <label htmlFor="menu-toggle" className="menu-icon" aria-label="Abrir ou fechar menu">
             <span /><span /><span />
@@ -232,7 +232,7 @@ function Login({ onLogin }) {
 
   return (
     <div className="login-page">
-      <div className="login-top-bar"><span>VALE LOCALIZA</span><span className="login-status-pill"><i />Sistema Operacional</span></div>
+      <div className="login-top-bar"><span>LOCALIZE</span><span className="login-status-pill"><i />Sistema Operacional</span></div>
       <main className="login-wrapper">
         <section className="login-card">
           <div className="login-brand">

@@ -1,4 +1,4 @@
-# Vale Localiza
+# Localize
 
 Sistema de localização e controle de ativos para consulta de itens, cadastro de materiais, leitura de etiquetas e acompanhamento de movimentações.
 
