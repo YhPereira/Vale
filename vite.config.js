@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['logo-title.png', 'pwa-180x180.png'],
+      includeAssets: ['Logo localize.jpg', 'pwa-180x180.png'],
       manifest: {
         name: 'Localize | Inventário de Ativos',
         short_name: 'Localize',

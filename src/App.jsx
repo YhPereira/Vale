@@ -46,7 +46,7 @@ const publicAsset = name => `${import.meta.env.BASE_URL}${name}`;
 const valeImage = publicAsset('vale.webp');
 const yuriImage = publicAsset('imgyuri.jpg');
 const filipeImage = publicAsset('imgfilipe.jpg');
-const logoImage = publicAsset('logo-title.png');
+const logoImage = publicAsset('Logo localize.jpg');
 
 function readStored(key, fallback) {
   try {
@@ -332,7 +332,7 @@ function Login({ onLogin }) {
       <main className="login-wrapper">
         <section className="login-card">
           <div className="login-brand">
-            <img src={logoImage} alt="Vale" />
+            <img src={logoImage} alt="Localize" />
             <h1>Acesso ao Inventário</h1>
             <p>Informe seu usuário e senha conforme seu perfil operacional.</p>
           </div>
