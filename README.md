@@ -36,6 +36,8 @@ npm run build
 npm run preview
 ```
 
+O build de produção inclui o manifesto e o service worker da PWA. Publique o conteúdo de `dist/` em um servidor HTTPS para permitir a instalação pelo navegador. A interface carregada anteriormente fica disponível offline; autenticação e sincronização com o Supabase precisam de conexão.
+
 ## Perfis de demonstração
 
 | Usuário | Senha | Perfil |
