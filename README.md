@@ -42,9 +42,9 @@ O build de produção inclui o manifesto e o service worker da PWA. Publique o c
 
 | Usuário | Senha | Perfil |
 | --- | --- | --- |
-| `gerente` | `vale2026` | Gerente |
-| `almoxarife` | `vale2026` | Almoxarife |
-| `funcionario` | `vale2026` | Funcionário |
+| `gerente` | `localize2026` | Gerente |
+| `almoxarife` | `localize2026` | Almoxarife |
+| `funcionario` | `localize2026` | Funcionário |
 
 O perfil de funcionário consulta ativos e registra retiradas, mas não pode cadastrar itens. Quando o Supabase está configurado, os dados são persistidos no banco remoto; sem a configuração, o sistema continua disponível com dados locais no navegador.
 

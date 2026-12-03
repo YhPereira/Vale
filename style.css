@@ -1,14 +1,14 @@
 /* ==========================================================================
-   Design System & Layout Flexbox Responsivo - Vale / UC7 & UC14
+   Design System & Layout Flexbox Responsivo - Localize / UC7 & UC14
    Arquivo: style.css
    ========================================================================== */
 
 :root {
   --color-primary: #007E7A;
-  /* Verde Institucional Vale */
+  /* Verde institucional da aplicação */
   --color-primary-hover: #006663;
   --color-secondary: #ECB11F;
-  /* Amarelo Ouro Vale */
+  /* Amarelo de destaque */
   --color-text: #212529;
   /* Grafite para texto */
 

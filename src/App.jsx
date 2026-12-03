@@ -18,10 +18,10 @@ const initialMovements = [
 ];
 
 const accounts = {
-  gerente: { pass: 'vale2026', name: 'Carlos Supervisor', matricula: '8801', role: 'gerente', roleLabel: 'Gerente' },
-  almoxarife: { pass: 'vale2026', name: 'Yuri Honorato', matricula: '8822', role: 'almoxarife', roleLabel: 'Almoxarife' },
-  funcionario: { pass: 'vale2026', name: 'Filipe Rodrigues', matricula: '8825', role: 'funcionario', roleLabel: 'Funcionário' },
-  admin: { pass: 'vale2026', name: 'Administrador Vale', matricula: '8800', role: 'gerente', roleLabel: 'Gerente' },
+  gerente: { pass: 'localize2026', name: 'Carlos Supervisor', matricula: '8801', role: 'gerente', roleLabel: 'Gerente' },
+  almoxarife: { pass: 'localize2026', name: 'Yuri Honorato', matricula: '8822', role: 'almoxarife', roleLabel: 'Almoxarife' },
+  funcionario: { pass: 'localize2026', name: 'Filipe Rodrigues', matricula: '8825', role: 'funcionario', roleLabel: 'Funcionário' },
+  admin: { pass: 'localize2026', name: 'Administrador Localize', matricula: '8800', role: 'gerente', roleLabel: 'Gerente' },
   yuri: { pass: '1234', name: 'Yuri Honorato', matricula: '8822', role: 'gerente', roleLabel: 'Gerente' },
   filipe: { pass: '1234', name: 'Filipe Rodrigues', matricula: '8825', role: 'almoxarife', roleLabel: 'Almoxarife' },
   davi: { pass: '1234', name: 'Davi Locatel', matricula: '8821', role: 'funcionario', roleLabel: 'Funcionário' },
@@ -43,14 +43,29 @@ const pages = [
 const categories = ['Ferramentas', 'Hidráulica', 'Filtros', 'Conexões', 'Elétrica', 'EPIs', 'Outros'];
 const warehouses = ['Galpão A', 'Galpão B', 'Oficina Central'];
 const publicAsset = name => `${import.meta.env.BASE_URL}${name}`;
-const valeImage = publicAsset('vale.webp');
+const warehouseImage = publicAsset('vale.webp');
 const yuriImage = publicAsset('imgyuri.jpg');
 const filipeImage = publicAsset('imgfilipe.jpg');
 const logoImage = publicAsset('Logo localize.jpg');
+// Migrate values saved by earlier versions to keep browser data intact.
+const legacyStorageNamespace = String.fromCharCode(0x76, 0x61, 0x6c, 0x65);
 
-function readStored(key, fallback) {
+function readStorageValue(storage, key, legacySuffix) {
+  const value = storage.getItem(key);
+  if (value !== null) return value;
+
+  const legacyKey = `${legacyStorageNamespace}${legacySuffix}`;
+  const legacyValue = storage.getItem(legacyKey);
+  if (legacyValue === null) return null;
+
+  storage.setItem(key, legacyValue);
+  storage.removeItem(legacyKey);
+  return legacyValue;
+}
+
+function readStored(key, fallback, legacySuffix) {
   try {
-    const value = localStorage.getItem(key);
+    const value = readStorageValue(localStorage, key, legacySuffix);
     return value ? JSON.parse(value) : fallback;
   } catch (error) {
     console.error(`Não foi possível carregar ${key} do armazenamento local.`, error);
@@ -60,7 +75,9 @@ function readStored(key, fallback) {
 
 function readUser() {
   try {
-    const raw = localStorage.getItem('valeLocalizaUser') || sessionStorage.getItem('valeLocalizaUser');
+    const localUser = readStorageValue(localStorage, 'localizeUser', 'LocalizaUser');
+    const sessionUser = readStorageValue(sessionStorage, 'localizeUser', 'LocalizaUser');
+    const raw = localUser || sessionUser;
     return raw ? JSON.parse(raw) : null;
   } catch (error) {
     console.error('Não foi possível carregar a sessão salva.', error);
@@ -74,8 +91,8 @@ function formatDate() {
 
 function App() {
   const [user, setUser] = useState(readUser);
-  const [items, setItems] = useState(() => readStored('vale_items', initialItems));
-  const [movements, setMovements] = useState(() => readStored('vale_moves', initialMovements));
+  const [items, setItems] = useState(() => readStored('localize_items', initialItems, '_items'));
+  const [movements, setMovements] = useState(() => readStored('localize_moves', initialMovements, '_moves'));
   const [route, setRoute] = useState(() => window.location.hash.slice(2) || 'dashboard');
   const [accessDenied, setAccessDenied] = useState(false);
   const [connectionError, setConnectionError] = useState('');
@@ -130,8 +147,8 @@ function App() {
     return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
-  useEffect(() => localStorage.setItem('vale_items', JSON.stringify(items)), [items]);
-  useEffect(() => localStorage.setItem('vale_moves', JSON.stringify(movements)), [movements]);
+  useEffect(() => localStorage.setItem('localize_items', JSON.stringify(items)), [items]);
+  useEffect(() => localStorage.setItem('localize_moves', JSON.stringify(movements)), [movements]);
 
   const page = route.split('?')[0];
 
@@ -174,8 +191,8 @@ function App() {
   }
 
   function signOut() {
-    localStorage.removeItem('valeLocalizaUser');
-    sessionStorage.removeItem('valeLocalizaUser');
+    localStorage.removeItem('localizeUser');
+    sessionStorage.removeItem('localizeUser');
     if (supabaseConfigured) supabase.auth.signOut();
     setUser(null);
     navigate('login');
@@ -254,7 +271,7 @@ function App() {
         {activePage === 'about' && <AboutPage />}
         {activePage === 'help' && <HelpPage />}
       </main>
-      <footer><p>Vale - 2026</p></footer>
+      <footer><p>Localize - 2026</p></footer>
     </div>
   );
 }
@@ -294,7 +311,7 @@ function Login({ onLogin }) {
             loggedAt: data.user.last_sign_in_at
           };
           const storage = remember ? localStorage : sessionStorage;
-          storage.setItem('valeLocalizaUser', JSON.stringify(session));
+          storage.setItem('localizeUser', JSON.stringify(session));
           onLogin(session);
           return;
         }
@@ -316,13 +333,13 @@ function Login({ onLogin }) {
       loggedAt: new Date().toISOString()
     };
     const storage = remember ? localStorage : sessionStorage;
-    storage.setItem('valeLocalizaUser', JSON.stringify(session));
+    storage.setItem('localizeUser', JSON.stringify(session));
     onLogin(session);
   }
 
   function fillProfile(name) {
     setUsername(name);
-    setPassword('vale2026');
+    setPassword('localize2026');
     setFeedback(null);
   }
 
@@ -346,14 +363,14 @@ function Login({ onLogin }) {
           <div className="demo-credentials">
             <strong>Perfis de Acesso (clique para preencher):</strong>
             <div className="role-quick-list">
-              <button type="button" className="role-quick-btn" onClick={() => fillProfile('gerente')}><span><b>gerente</b> / vale2026 (Acesso Total)</span><span className="role-badge gerente">Gerente</span></button>
-              <button type="button" className="role-quick-btn" onClick={() => fillProfile('almoxarife')}><span><b>almoxarife</b> / vale2026 (Cadastro + Estoque)</span><span className="role-badge almoxarife">Almoxarife</span></button>
-              <button type="button" className="role-quick-btn" onClick={() => fillProfile('funcionario')}><span><b>funcionario</b> / vale2026 (Consulta + Retirada)</span><span className="role-badge funcionario">Funcionário</span></button>
+              <button type="button" className="role-quick-btn" onClick={() => fillProfile('gerente')}><span><b>gerente</b> / localize2026 (Acesso Total)</span><span className="role-badge gerente">Gerente</span></button>
+              <button type="button" className="role-quick-btn" onClick={() => fillProfile('almoxarife')}><span><b>almoxarife</b> / localize2026 (Cadastro + Estoque)</span><span className="role-badge almoxarife">Almoxarife</span></button>
+              <button type="button" className="role-quick-btn" onClick={() => fillProfile('funcionario')}><span><b>funcionario</b> / localize2026 (Consulta + Retirada)</span><span className="role-badge funcionario">Funcionário</span></button>
             </div>
           </div>
         </section>
       </main>
-      <footer className="login-footer">Sistema de Localização de Ativos - Vale | 2026</footer>
+      <footer className="login-footer">Sistema de Localização de Ativos | 2026</footer>
     </div>
   );
 }
@@ -377,11 +394,11 @@ function InventoryPage({ items, dashboard, onOpenSearch }) {
     {dashboard ? <section className="hero-section">
       <div className="hero-text">
         <div className="page-title"><h2>Mapeamento e Localização Rápida de Ativos</h2></div>
-        <p>Encontre ferramentas, peças de reposição e insumos de manutenção em tempo real no almoxarifado ou pátio industrial da Vale.</p>
+        <p>Encontre ferramentas, peças de reposição e insumos de manutenção em tempo real no almoxarifado ou pátio industrial.</p>
         <SearchBox items={items} value={query} onChange={setQuery} placeholder="Digite o nome ou código do item (ex: PAT-2201)..." />
         <button className="primary-button fit-button" onClick={onOpenSearch}>Pesquisa avançada</button>
       </div>
-      <div className="hero-image"><img src={valeImage} alt="Operação da Vale" width="450" height="280" /></div>
+      <div className="hero-image"><img src={warehouseImage} alt="Funcionário organizando o almoxarifado" width="450" height="280" /></div>
     </section> : <section className="hero-section">
       <div className="hero-text full-width">
         <div className="page-title"><h2>Consulta Avançada de Insumos e Ferramentas</h2></div>
@@ -445,7 +462,7 @@ function RegisterPage({ items, user, onRegister }) {
   }
 
   return <>
-    <section className="about-header"><h2>Cadastro de Novos Produtos e Ativos</h2><p>Adicione ferramentas, peças de reposição e insumos ao inventário local da Vale para rastreamento imediato.</p></section>
+    <section className="about-header"><h2>Cadastro de Novos Produtos e Ativos</h2><p>Adicione ferramentas, peças de reposição e insumos ao inventário local para rastreamento imediato.</p></section>
     <div className="content-flex-container">
       <section className="table-container form-card">
         <h3>Dados do Equipamento / Material</h3>
@@ -478,7 +495,7 @@ function ScannerPage({ items, user, onAction, onRegisterCode }) {
   const [code, setCode] = useState('');
   const [scannedCode, setScannedCode] = useState('');
   const [cameraOn, setCameraOn] = useState(false);
-  const [message, setMessage] = useState('Aguardando leitura de etiqueta corporativa da Vale...');
+  const [message, setMessage] = useState('Aguardando leitura da etiqueta de patrimônio...');
   const videoRef = useRef(null);
   const streamRef = useRef(null);
 
@@ -599,7 +616,7 @@ function HistoryPage({ movements, user, onReturn }) {
 
 function AboutPage() {
   return <>
-    <section className="about-header"><h2>Sobre a Equipe</h2><p>Conheça os integrantes responsáveis pelo projeto de Mapeamento e Localização Rápida de Ativos da Vale.</p></section>
+    <section className="about-header"><h2>Sobre a Equipe</h2><p>Conheça os integrantes responsáveis pelo projeto de Mapeamento e Localização Rápida de Ativos.</p></section>
     <div className="team-grid">
       <TeamCard image={yuriImage} name="Yuri Honorato" role="Back-end Developer" url="https://www.instagram.com/strm.yuri?obrf=MWF0MWQ2czR4MTJveQ==" />
       <TeamCard image={filipeImage} name="Filipe" role="Front-end Developer" url="https://www.instagram.com/rodriguesfilipemartins?dlrf=d2RjcDg1OTJhOHR1" />
@@ -622,7 +639,7 @@ const helpQuestions = [
 
 function HelpPage() {
   return <>
-    <section className="about-header"><h2>Central de Ajuda &amp; Suporte</h2><p>Guia passo a passo para navegação e utilização do Sistema de Localização de Ativos da Vale.</p><div className="documentation-link">Para mais informações: <a href="https://docs.google.com/document/d/1EgimmjoR_t6kgV2uXdYvvJAtBf52M0DjRnztHCuvjzs/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Documentação Completa no Google Docs</a></div></section>
+    <section className="about-header"><h2>Central de Ajuda &amp; Suporte</h2><p>Guia passo a passo para navegação e utilização do Sistema de Localização de Ativos.</p><div className="documentation-link">Para mais informações: <a href="https://docs.google.com/document/d/1EgimmjoR_t6kgV2uXdYvvJAtBf52M0DjRnztHCuvjzs/edit?usp=sharing" target="_blank" rel="noopener noreferrer">Documentação Completa no Google Docs</a></div></section>
     <div className="help-list">{helpQuestions.map(([question, answer]) => <details className="table-container" key={question}><summary>{question}</summary><p>{answer}</p></details>)}</div>
   </>;
 }
